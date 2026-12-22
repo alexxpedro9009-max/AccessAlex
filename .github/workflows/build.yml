@@ -11,7 +11,7 @@ jobs:
       - name: Unzip project
         run: |
           rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
-          unzip -o -q AccessAlex.zip
+          python3 -c "import zipfile; zipfile.ZipFile('AccessAlex.zip').extractall('.')"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
