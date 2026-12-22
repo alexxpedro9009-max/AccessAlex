@@ -9,20 +9,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Debug structure
+      - name: Unzip with Python (fixes backslashes)
         run: |
-          echo "=== ROOT ==="
-          ls -la
-          echo "=== ALL FILES ==="
-          find . -maxdepth 3 -type f | head -n 50
-
-      - name: Unzip
-        run: |
-          ZIP=$(find . -name "*.zip" | head -n 1)
-          echo "ZIP: $ZIP"
-          unzip -o "$ZIP" -d extracted
-          echo "=== EXTRACTED ==="
+          python3 -c "
+          import zipfile, os
+          with zipfile.ZipFile('AccessAlex.zip') as z:
+              z.extractall('extracted')
+          print('Extracted OK')
+          "
+          echo "=== extracted root ==="
           ls -la extracted
+          echo "=== settings.gradle.kts ==="
+          cat extracted/settings.gradle.kts
 
       - uses: actions/setup-java@v4
         with:
@@ -43,17 +41,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build
-        run: |
-          cd extracted
-          if [ -d app ]; then
-            echo "FOUND APP DIR"
-            gradle assembleDebug --no-daemon --stacktrace
-          else
-            echo "APP DIR NOT FOUND - LISTING:"
-            find . -maxdepth 3 -type d
-            exit 1
-          fi
+      - name: Build APK
+        working-directory: extracted
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
