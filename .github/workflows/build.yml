@@ -9,14 +9,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Find and Unzip project
         run: |
-          rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
-          python3 -c "import zipfile; zipfile.ZipFile('AccessAlex.zip').extractall('.')"
-          echo "=== ROOT FILES ==="
+          echo "=== FILES IN ROOT ==="
           ls -la
-          echo "=== APP DIR ==="
-          ls -la app 2>/dev/null || echo "NO APP DIR"
+          # پیدا کردن هر فایل zip
+          ZIPFILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          echo "ZIP FILE FOUND: $ZIPFILE"
+          if [ -z "$ZIPFILE" ]; then
+            echo "NO ZIP FILE FOUND!"
+            exit 1
+          fi
+          rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
+          python3 -c "import zipfile; zipfile.ZipFile('$ZIPFILE').extractall('.')"
+          echo "=== AFTER UNZIP ==="
+          ls -la
+          # اگه پوشه تو در تو بود، محتویاتش رو به ریشه منتقل کن
+          if [ ! -f settings.gradle.kts ]; then
+            SUBDIR=$(find . -maxdepth 2 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
+            if [ -n "$SUBDIR" ]; then
+              echo "MOVING FROM $SUBDIR TO ROOT"
+              mv "$SUBDIR"/* .
+              rmdir "$SUBDIR" 2>/dev/null || true
+            fi
+          fi
+          echo "=== FINAL ROOT ==="
+          ls -la
           echo "=== settings.gradle.kts ==="
           cat settings.gradle.kts 2>/dev/null || echo "MISSING settings.gradle.kts"
           echo "=== app/build.gradle.kts ==="
@@ -40,21 +58,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Fix settings if needed
-        run: |
-          if [ ! -f settings.gradle.kts ]; then
-            echo 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' > settings.gradle.kts
-            echo 'dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }' >> settings.gradle.kts
-            echo 'rootProject.name = "AccessAlex"' >> settings.gradle.kts
-            echo 'include(":app")' >> settings.gradle.kts
-            echo "settings.gradle.kts created"
-          else
-            if ! grep -q 'include(":app")' settings.gradle.kts; then
-              echo 'include(":app")' >> settings.gradle.kts
-              echo "include(:app) added"
-            fi
-          fi
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
