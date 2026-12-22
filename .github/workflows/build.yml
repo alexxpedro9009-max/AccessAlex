@@ -9,17 +9,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip with Python (fixes backslashes)
+      - name: Unzip with Python
         run: |
-          python3 -c "
-          import zipfile, os
+          rm -rf extracted
+          python3 - <<'PY'
+          import zipfile
           with zipfile.ZipFile('AccessAlex.zip') as z:
               z.extractall('extracted')
-          print('Extracted OK')
-          "
-          echo "=== extracted root ==="
+          print("Extracted OK")
+          PY
+          echo "=== extracted ==="
           ls -la extracted
-          echo "=== settings.gradle.kts ==="
+          echo "=== settings ==="
           cat extracted/settings.gradle.kts
 
       - uses: actions/setup-java@v4
