@@ -12,6 +12,10 @@ jobs:
         run: |
           rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
           python3 -c "import zipfile; zipfile.ZipFile('AccessAlex.zip').extractall('.')"
+          echo "=== ROOT FILES ==="
+          ls -la
+          echo "=== APP DIR ==="
+          ls -la app 2>/dev/null || echo "NO APP DIR"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,6 +31,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Check project structure
+        run: |
+          echo "=== settings.gradle.kts ==="
+          cat settings.gradle.kts 2>/dev/null || echo "MISSING settings.gradle.kts"
+          echo "=== app/build.gradle.kts ==="
+          cat app/build.gradle.kts 2>/dev/null || echo "MISSING app/build.gradle.kts"
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
