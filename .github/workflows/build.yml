@@ -9,7 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -q AccessAlex.zip
+        run: |
+          rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
+          unzip -o -q AccessAlex.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,7 +26,6 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build debug APK
-        working-directory: app
         run: gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
