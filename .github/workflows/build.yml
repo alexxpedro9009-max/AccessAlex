@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Unzip project
         run: |
           rm -rf .github app build.gradle.kts gradle.properties settings.gradle.kts
@@ -16,29 +17,48 @@ jobs:
           ls -la
           echo "=== APP DIR ==="
           ls -la app 2>/dev/null || echo "NO APP DIR"
+          echo "=== settings.gradle.kts ==="
+          cat settings.gradle.kts 2>/dev/null || echo "MISSING settings.gradle.kts"
+          echo "=== app/build.gradle.kts ==="
+          cat app/build.gradle.kts 2>/dev/null || echo "MISSING app/build.gradle.kts"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
+
       - name: Prepare Android SDK
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Check project structure
+
+      - name: Fix settings if needed
         run: |
-          echo "=== settings.gradle.kts ==="
-          cat settings.gradle.kts 2>/dev/null || echo "MISSING settings.gradle.kts"
-          echo "=== app/build.gradle.kts ==="
-          cat app/build.gradle.kts 2>/dev/null || echo "MISSING app/build.gradle.kts"
+          if [ ! -f settings.gradle.kts ]; then
+            echo 'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }' > settings.gradle.kts
+            echo 'dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }' >> settings.gradle.kts
+            echo 'rootProject.name = "AccessAlex"' >> settings.gradle.kts
+            echo 'include(":app")' >> settings.gradle.kts
+            echo "settings.gradle.kts created"
+          else
+            if ! grep -q 'include(":app")' settings.gradle.kts; then
+              echo 'include(":app")' >> settings.gradle.kts
+              echo "include(:app) added"
+            fi
+          fi
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
           name: AccessAlex-APK
